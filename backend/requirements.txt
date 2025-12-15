@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pydantic
+openai
+chromadb
+pypdf
+python-docx
+python-pptx
+python-dotenv

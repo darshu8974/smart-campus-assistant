@@ -1,0 +1,14 @@
+# Python
+venv/
+__pycache__/
+.env
+
+# Node
+node_modules/
+
+# Chroma DB
+chroma_db/
+
+# OS files
+.DS_Store
+Thumbs.db
