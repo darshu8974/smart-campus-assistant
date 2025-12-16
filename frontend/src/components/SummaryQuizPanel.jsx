@@ -3,106 +3,116 @@ import axios from "axios";
 
 export default function SummaryQuizPanel({ backendUrl, userId }) {
   const [summary, setSummary] = useState("");
-  const [quiz, setQuiz] = useState([]);
+  const [quiz, setQuiz] = useState(null); // IMPORTANT
   const [numQuestions, setNumQuestions] = useState(5);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [loadingQuiz, setLoadingQuiz] = useState(false);
 
   const getSummary = async () => {
-    const formData = new FormData();
-    formData.append("user_id", userId);
-
     try {
       setLoadingSummary(true);
+      const formData = new FormData();
+      formData.append("user_id", userId);
+
       const res = await axios.post(`${backendUrl}/summarize`, formData);
-      setSummary(res.data.summary);
+      console.log("SUMMARY RESPONSE:", res.data);
+
+      setSummary(res.data.summary || "No summary generated.");
     } catch (err) {
       console.error(err);
-      setSummary("Error while summarizing.");
+      setSummary("❌ Error while summarizing.");
     } finally {
       setLoadingSummary(false);
     }
   };
 
   const getQuiz = async () => {
-    const formData = new FormData();
-    formData.append("user_id", userId);
-    formData.append("num_questions", numQuestions);
-
     try {
       setLoadingQuiz(true);
+      const formData = new FormData();
+      formData.append("user_id", userId);
+      formData.append("num_questions", numQuestions);
+
       const res = await axios.post(`${backendUrl}/quiz`, formData);
-      setQuiz(res.data.quiz || []);
+      console.log("QUIZ RESPONSE:", res.data);
+
+      // 👇 HANDLE BOTH STRING & ARRAY
+      setQuiz(res.data.quiz || "No quiz generated.");
     } catch (err) {
       console.error(err);
-      setQuiz([]);
+      setQuiz("❌ Error while generating quiz.");
     } finally {
       setLoadingQuiz(false);
     }
   };
 
   return (
-    <div style={{ border: "1px solid #ccc", padding: "10px" }}>
-      <div style={{ marginBottom: "15px" }}>
-        <button onClick={getSummary} disabled={loadingSummary}>
+    <div style={{ padding: "15px" }}>
+      {/* SUMMARY */}
+      <div style={{ marginBottom: "25px" }}>
+        <button type="button" onClick={getSummary} disabled={loadingSummary}>
           {loadingSummary ? "Summarizing..." : "Generate Summary"}
         </button>
+
+        {summary && (
+          <div className="output-box">
+            <strong>Summary:</strong>
+            <p style={{ whiteSpace: "pre-wrap" }}>{summary}</p>
+          </div>
+        )}
       </div>
 
-      {summary && (
-        <div style={{ marginBottom: "20px" }}>
-          <strong>Summary:</strong>
-          <p style={{ whiteSpace: "pre-wrap" }}>{summary}</p>
-        </div>
-      )}
-
-      <div style={{ marginBottom: "10px" }}>
+      {/* QUIZ */}
+      <div>
         <label>
-          No. of questions:&nbsp;
+          No. of questions:
           <input
             type="number"
             min="1"
             max="20"
             value={numQuestions}
             onChange={(e) => setNumQuestions(e.target.value)}
-            style={{ width: "60px" }}
+            style={{ width: "60px", marginLeft: "10px" }}
           />
         </label>
+
         <button
+          type="button"
           onClick={getQuiz}
-          style={{ marginLeft: "10px" }}
           disabled={loadingQuiz}
+          style={{ marginLeft: "10px" }}
         >
           {loadingQuiz ? "Generating..." : "Generate Quiz"}
         </button>
-      </div>
 
-      {quiz && quiz.length > 0 && (
-        <div>
-          <strong>Quiz:</strong>
-          <ol>
-            {quiz.map((q, idx) => (
-              <li key={idx} style={{ marginBottom: "10px" }}>
-                <div>{q.question}</div>
-                <ul style={{ listStyleType: "none", paddingLeft: 0 }}>
-                  {q.options &&
-                    q.options.map((opt, i) => (
+        {/* ✅ CASE 1: QUIZ IS STRING */}
+        {typeof quiz === "string" && (
+          <div className="output-box">
+            <pre style={{ whiteSpace: "pre-wrap" }}>{quiz}</pre>
+          </div>
+        )}
+
+        {/* ✅ CASE 2: QUIZ IS ARRAY */}
+        {Array.isArray(quiz) && quiz.length > 0 && (
+          <div className="output-box">
+            <strong>Quiz:</strong>
+            <ol>
+              {quiz.map((q, idx) => (
+                <li key={idx} style={{ marginBottom: "15px" }}>
+                  <div><b>{q.question}</b></div>
+                  <ul>
+                    {q.options?.map((opt, i) => (
                       <li key={i}>{opt}</li>
                     ))}
-                </ul>
-                <div>
-                  <em>Correct: {q.correct_option}</em>
-                </div>
-                {q.explanation && (
-                  <div style={{ fontSize: "0.9rem" }}>
-                    Explanation: {q.explanation}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+                  </ul>
+                  <div><i>Correct: {q.correct_option}</i></div>
+                  {q.explanation && <div>{q.explanation}</div>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
